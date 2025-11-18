@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNN Lecture Hall System</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Main App Component
+        function App() {
+            const [currentPage, setCurrentPage] = React.useState('home');
+            
+            const navigateTo = (page) => {
+                setCurrentPage(page);
+            };
+
+            // Home Page
+            function HomePage() {
+                return React.createElement('div', { className: 'min-h-screen bg-green-900 text-white flex items-center justify-center' },
+                    React.createElement('div', { className: 'text-center' },
+                        React.createElement('h1', { className: 'text-4xl font-bold mb-8' }, 
+                            'UNN Lecture Hall Allocation System'),
+                        React.createElement('div', { className: 'flex justify-center space-x-8 mt-12' },
+                            React.createElement('button', { 
+                                className: 'bg-white text-green-900 px-8 py-4 rounded-lg text-xl font-semibold hover:bg-gray-100 transition duration-300',
+                                onClick: () => navigateTo('admin-login')
+                            }, 'Admin Login'),
+                            React.createElement('button', { 
+                                className: 'bg-yellow-500 text-white px-8 py-4 rounded-lg text-xl font-semibold hover:bg-yellow-600 transition duration-300',
+                                onClick: () => navigateTo('student-login')
+                            }, 'Student Login')
+                        )
+                    )
+                );
+            }
+
+            // Admin Login
+            // Enhanced Admin Login with Department Selection
+function AdminLogin() {
+    const [username, setUsername] = React.useState('');
+    const [password, setPassword] = React.useState('');
+    const [departmentId, setDepartmentId] = React.useState('');
+    const [loading, setLoading] = React.useState(false);
+    const [departments, setDepartments] = React.useState([]);
+
+    // Load departments on component mount
+    React.useEffect(() => {
+        loadDepartments();
+    }, []);
+
+    const loadDepartments = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/departments');
+            const data = await response.json();
+            setDepartments(data);
+        } catch (error) {
+            console.error('Error loading departments:', error);
+        }
+    };
+
+    const handleLogin = async () => {
+        setLoading(true);
+        
+        try {
+            const response = await fetch('http://localhost:5000/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: password,
+                    department_id: departmentId
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                alert('Login successful! 🎉');
+                // Store user info for dashboard
+                localStorage.setItem('user', JSON.stringify(data.user));
+                navigateTo('admin-dashboard');
+            } else {
+                alert('Login failed: ' + data.message);
+            }
+        } catch (error) {
+            alert('Error connecting to server. Make sure backend is running!');
+            console.error('Login error:', error);
+        }
+        
+        setLoading(false);
+    };
+
+    return React.createElement('div', { className: 'min-h-screen bg-gray-100 flex items-center justify-center' },
+        React.createElement('div', { className: 'bg-white p-8 rounded-lg shadow-md w-96' },
+            React.createElement('h2', { className: 'text-2xl font-bold text-green-900 mb-6 text-center' }, 
+                'UNN Timetable Officer Login'
+            ),
+            React.createElement('div', { className: 'space-y-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Username'),
+                    React.createElement('input', {
+                        type: 'text',
+                        placeholder: 'Enter your username',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: username,
+                        onChange: (e) => setUsername(e.target.value)
+                    })
+                ),
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Password'),
+                    React.createElement('input', {
+                        type: 'password',
+                        placeholder: 'Enter your password',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: password,
+                        onChange: (e) => setPassword(e.target.value)
+                    })
+                ),
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Department'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: departmentId,
+                        onChange: (e) => setDepartmentId(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'Select your department'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                React.createElement('button', {
+                    className: 'w-full bg-green-900 text-white p-3 rounded-lg hover:bg-green-800 transition duration-300 disabled:bg-gray-400',
+                    onClick: handleLogin,
+                    disabled: loading || !username || !password || !departmentId
+                }, loading ? 'Logging in...' : 'Login as Timetable Officer'),
+                React.createElement('button', {
+                    className: 'w-full bg-gray-500 text-white p-3 rounded-lg hover:bg-gray-600 transition duration-300 mt-2',
+                    onClick: () => navigateTo('home')
+                }, 'Back to Home'),
+                React.createElement('div', { className: 'text-sm text-gray-600 text-center mt-4' },
+                    React.createElement('p', null, 'Test Accounts:'),
+                    React.createElement('p', null, '• Computer Science: cos_officer / admin123'),
+                    React.createElement('p', null, '• Electrical Eng: eee_officer / admin123'),
+                    React.createElement('p', null, '• Super Admin: super_admin / admin123 (no department)')
+                )
+            )
+        )
+    );
+}
+
+            // Student Login - CORRECTED VERSION
+function StudentLogin() {
+    const [studentId, setStudentId] = React.useState('');
+
+    const handleLogin = async () => {
+        if (!studentId) {
+            alert('Please enter your Student ID');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:5000/api/student-login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    studentId: studentId  // This should match your server
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                alert('Student login successful! 🎉');
+                localStorage.setItem('student', JSON.stringify(data.student));
+                localStorage.setItem('studentSchedules', JSON.stringify(data.schedules));
+                navigateTo('student-dashboard');
+            } else {
+                alert('Login failed: ' + data.message);
+            }
+        } catch (error) {
+            alert('Error connecting to server! Make sure backend is running.');
+            console.error('Student login error:', error);
+        }
+    };
+
+    return React.createElement('div', { className: 'min-h-screen bg-gray-100 flex items-center justify-center' },
+        React.createElement('div', { className: 'bg-white p-8 rounded-lg shadow-md w-96 text-center' },
+            React.createElement('h2', { className: 'text-2xl font-bold text-yellow-600 mb-6' }, 'Student Portal'),
+            React.createElement('input', {
+                type: 'text',
+                placeholder: 'Enter Matric Number (e.g., 2021/249093)',
+                className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500 mb-4',
+                value: studentId,
+                onChange: (e) => setStudentId(e.target.value)
+            }),
+            React.createElement('button', {
+                className: 'w-full bg-yellow-500 text-white p-3 rounded-lg hover:bg-yellow-600 transition duration-300',
+                onClick: handleLogin
+            }, 'View My Schedule'),
+            React.createElement('button', {
+                className: 'w-full bg-gray-500 text-white p-3 rounded-lg hover:bg-gray-600 transition duration-300 mt-2',
+                onClick: () => navigateTo('home')
+            }, 'Back to Home'),
+            React.createElement('div', { className: 'text-sm text-gray-600 text-center mt-4' },
+                React.createElement('p', null, 'Test Matric Numbers:'),
+                React.createElement('p', null, '• 2021/249093 (ONAH NMACHUKWU LORETTA)'),
+                React.createElement('p', null, '• 2021/249094'),
+                React.createElement('p', null, '• 2020/245678')
+            )
+        )
+    );
+}
+            // Student Dashboard
+            function StudentDashboard() {
+                return React.createElement('div', { className: 'min-h-screen bg-gray-100' },
+                    React.createElement('div', { className: 'bg-yellow-600 text-white p-4' },
+                        React.createElement('h1', { className: 'text-2xl font-bold' }, 'Student Dashboard')
+                    ),
+                    React.createElement('div', { className: 'p-6' },
+                        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+                            React.createElement('h2', { className: 'text-xl font-bold mb-4' }, 'My Timetable'),
+                            React.createElement('div', { className: 'text-gray-600' },
+                                'Computer Science 101 - Hall A - 9:00 AM',
+                                React.createElement('br'),
+                                'Mathematics 201 - Hall B - 11:00 AM',
+                                React.createElement('br'),
+                                'Physics 101 - Hall C - 2:00 PM'
+                            )
+                        ),
+                        React.createElement('button', {
+                            className: 'bg-red-500 text-white p-3 rounded-lg mt-6 hover:bg-red-600',
+                            onClick: () => navigateTo('home')
+                        }, 'Logout')
+                    )
+                );
+            }
+
+            // Admin Dashboard with Sidebar
+            function AdminDashboard() {
+                const [activeTab, setActiveTab] = React.useState('overview');
+                const [halls, setHalls] = React.useState([]);
+                const [schedules, setSchedules] = React.useState([]);
+
+                // Load data when component mounts
+                React.useEffect(() => {
+                    loadHalls();
+                    loadSchedules();
+                }, []);
+
+                const loadHalls = async () => {
+                    try {
+                        const response = await fetch('http://localhost:5000/api/halls');
+                        const data = await response.json();
+                        setHalls(data);
+                    } catch (error) {
+                        console.error('Error loading halls:', error);
+                    }
+                };
+
+                const loadSchedules = async () => {
+                    try {
+                        const response = await fetch('http://localhost:5000/api/schedules');
+                        const data = await response.json();
+                        setSchedules(data);
+                    } catch (error) {
+                        console.error('Error loading schedules:', error);
+                    }
+                };
+
+                // Sidebar Component
+                function Sidebar() {
+                    const menuItems = [
+                        { id: 'overview', label: 'Dashboard Overview', icon: '📊' },
+                        { id: 'halls', label: 'Manage Halls', icon: '🏛️' },
+                        { id: 'courses', label: 'Manage Courses', icon: '📚' },
+                        { id: 'schedule', label: 'Schedule Classes', icon: '⏰' },
+                        { id: 'timetable', label: 'View Timetables', icon: '📅' },
+                        { id: 'students', label: 'Student Management', icon: '👥' }
+                    ];
+
+                    return React.createElement('div', { className: 'bg-green-900 text-white w-64 min-h-screen p-4' },
+                        // Logo/Header
+                        React.createElement('div', { className: 'mb-8 p-4 border-b border-green-700' },
+                            React.createElement('h2', { className: 'text-xl font-bold' }, 'UNN Admin Panel'),
+                            React.createElement('p', { className: 'text-green-300 text-sm' }, 'Lecture Hall System')
+                        ),
+                        
+                        // Menu Items
+                        React.createElement('nav', { className: 'space-y-2' },
+                            menuItems.map(item => 
+                                React.createElement('button', {
+                                    key: item.id,
+                                    className: `w-full text-left p-3 rounded-lg transition duration-200 flex items-center space-x-3 ${
+                                        activeTab === item.id 
+                                            ? 'bg-green-700 text-white' 
+                                            : 'text-green-200 hover:bg-green-800 hover:text-white'
+                                    }`,
+                                    onClick: () => setActiveTab(item.id)
+                                },
+                                    React.createElement('span', { className: 'text-lg' }, item.icon),
+                                    React.createElement('span', { className: 'font-medium' }, item.label)
+                                )
+                            )
+                        ),
+                        
+                        // Logout Button at bottom
+                            React.createElement('div', { className: 'mt-8 pt-4 border-t border-green-700' },
+                                React.createElement('button', {
+                                    className: 'w-full text-left p-3 rounded-lg text-red-300 hover:bg-red-900 hover:text-white transition duration-200 flex items-center space-x-3',
+                                    onClick: () => navigateTo('home')
+                                },
+                                    React.createElement('span', { className: 'text-lg' }, '🚪'),
+                                    React.createElement('span', { className: 'font-medium' }, 'Logout')
+                                )
+                            )
+                        );
+                }
+
+                // Helper function for tab titles
+                function getTabTitle(tab) {
+                    const titles = {
+                        overview: 'Dashboard Overview',
+                        halls: 'Manage Lecture Halls',
+                        courses: 'Manage Courses',
+                        schedule: 'Schedule Classes',
+                        timetable: 'View Timetables',
+                        students: 'Student Management'
+                    };
+                    return titles[tab] || 'Admin Dashboard';
+                }
+
+                // Main Content Area
+                function MainContent() {
+                    switch (activeTab) {
+                        case 'overview':
+                            return OverviewTab({ halls, schedules });
+                        case 'halls':
+                            return HallsTab({ halls, loadHalls });
+                        case 'courses':
+                            return CoursesTab();
+                        case 'schedule':
+                            return ScheduleTab({ halls, loadSchedules });
+                        case 'timetable':
+                            return TimetableTab({ schedules });
+                        case 'students':
+                            return StudentsTab();
+                        default:
+                            return OverviewTab({ halls, schedules });
+                    }
+                }
+
+                // Overview Tab Component
+                function OverviewTab({ halls, schedules }) {
+                    return React.createElement('div', { className: 'space-y-6' },
+                        // Stats Cards
+                        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-6' },
+                            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500' },
+                                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Total Halls'),
+                                React.createElement('p', { className: 'text-3xl font-bold text-green-900' }, halls.length),
+                                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Available lecture halls')
+                            ),
+                            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500' },
+                                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Active Schedules'),
+                                React.createElement('p', { className: 'text-3xl font-bold text-blue-900' }, schedules.length),
+                                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Class schedules')
+                            ),
+                            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500' },
+                                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Departments'),
+                                React.createElement('p', { className: 'text-3xl font-bold text-purple-900' }, '12'),
+                                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'UNN Departments')
+                            ),
+                            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500' },
+                                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'System Status'),
+                                React.createElement('p', { className: 'text-2xl font-bold text-green-600' }, 'Active'),
+                                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'All systems operational')
+                            )
+                        ),
+
+                        // Quick Actions
+                        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+                            React.createElement('h2', { className: 'text-xl font-bold mb-4 text-gray-800' }, 'Quick Actions'),
+                            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-3 gap-4' },
+                                React.createElement('button', { 
+                                    className: 'p-4 border-2 border-dashed border-green-300 rounded-lg text-green-700 hover:bg-green-50 transition duration-200 text-center',
+                                    onClick: () => setActiveTab('halls')
+                                },
+                                    React.createElement('div', { className: 'text-2xl mb-2' }, '🏛️'),
+                                    React.createElement('p', { className: 'font-semibold' }, 'Add New Hall')
+                                ),
+                                React.createElement('button', { 
+                                    className: 'p-4 border-2 border-dashed border-blue-300 rounded-lg text-blue-700 hover:bg-blue-50 transition duration-200 text-center',
+                                    onClick: () => setActiveTab('schedule')
+                                },
+                                    React.createElement('div', { className: 'text-2xl mb-2' }, '⏰'),
+                                    React.createElement('p', { className: 'font-semibold' }, 'Schedule Class')
+                                ),
+                                React.createElement('button', { 
+                                    className: 'p-4 border-2 border-dashed border-purple-300 rounded-lg text-purple-700 hover:bg-purple-50 transition duration-200 text-center',
+                                    onClick: () => setActiveTab('courses')
+                                },
+                                    React.createElement('div', { className: 'text-2xl mb-2' }, '📚'),
+                                    React.createElement('p', { className: 'font-semibold' }, 'Add Course')
+                                )
+                            )
+                        ),
+
+                        // Recent Activity
+                        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+                            React.createElement('h2', { className: 'text-xl font-bold mb-4 text-gray-800' }, 'Recent Activity'),
+                            React.createElement('div', { className: 'space-y-3' },
+                                schedules.slice(0, 5).map(schedule => 
+                                    React.createElement('div', { 
+                                        key: schedule.id, 
+                                        className: 'p-3 border-l-4 border-green-500 bg-gray-50 rounded' 
+                                    },
+                                        React.createElement('div', { className: 'font-semibold' }, 
+                                            `${schedule.course_name || 'Course'}`
+                                        ),
+                                        React.createElement('div', { className: 'text-sm text-gray-600' }, 
+                                            `${schedule.hall_name} • ${schedule.day} • ${schedule.start_time} - ${schedule.end_time}`
+                                        )
+                                    )
+                                ),
+                                schedules.length === 0 && 
+                                    React.createElement('p', { className: 'text-gray-500 text-center py-4' }, 'No recent activity')
+                            )
+                        )
+                    );
+                }
+
+                // Placeholder components for other tabs
+                // Enhanced Hall Management Tab
+function HallsTab({ halls, loadHalls }) {
+    const [newHall, setNewHall] = React.useState({ 
+        name: '', 
+        capacity: '', 
+        facilities: '' 
+    });
+    const [editingHall, setEditingHall] = React.useState(null);
+    const [showUsage, setShowUsage] = React.useState(null);
+    const [usageStats, setUsageStats] = React.useState(null);
+
+    const addHall = async () => {
+        if (!newHall.name || !newHall.capacity) {
+            alert('Please fill in hall name and capacity');
+            return;
+        }
+
+        // Check if hall name already exists
+        const existingHall = halls.find(hall => 
+            hall.name.toLowerCase() === newHall.name.toLowerCase()
+        );
+        
+        if (existingHall) {
+            alert('Hall name already exists! Please choose a different name.');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:5000/api/halls', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(newHall)
+            });
+            
+            const data = await response.json();
+            if (data.message) {
+                alert('✅ ' + data.message);
+                setNewHall({ name: '', capacity: '', facilities: '' });
+                loadHalls();
+            }
+        } catch (error) {
+            alert('Error adding hall: ' + error.message);
+        }
+    };
+
+    const updateHall = async () => {
+        if (!editingHall.name || !editingHall.capacity) {
+            alert('Please fill in hall name and capacity');
+            return;
+        }
+
+        try {
+            const response = await fetch(`http://localhost:5000/api/halls/${editingHall.id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(editingHall)
+            });
+            
+            const data = await response.json();
+            if (data.message) {
+                alert('✅ ' + data.message);
+                setEditingHall(null);
+                loadHalls();
+            }
+        } catch (error) {
+            if (error.response) {
+                error.response.json().then(errorData => {
+                    alert(`Error: ${errorData.error}`);
+                });
+            } else {
+                alert('Error updating hall: ' + error.message);
+            }
+        }
+    };
+
+    const deleteHall = async (hallId, hallName) => {
+    if (!confirm(`Are you sure you want to delete "${hallName}"? This action cannot be undone.`)) {
+        return;
+    }
+
+    console.log('Attempting to delete hall:', hallId, hallName);
+
+    try {
+        const response = await fetch(`http://localhost:5000/api/halls/${hallId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        console.log('Response status:', response.status);
+        console.log('Response OK:', response.ok);
+
+        // First, check if we got HTML instead of JSON
+        const responseText = await response.text();
+        console.log('Raw response:', responseText);
+
+        if (responseText.startsWith('<!DOCTYPE') || responseText.startsWith('<')) {
+            throw new Error('Server returned HTML instead of JSON. Check if backend is running correctly.');
+        }
+
+        // Try to parse as JSON
+        const data = JSON.parse(responseText);
+        
+        if (!response.ok) {
+            alert(`🚫 ${data.error}\n\n${data.message}\n\n${data.suggestion || ''}`);
+            return;
+        }
+        
+        alert('✅ ' + data.message);
+        loadHalls();
+        
+    } catch (error) {
+        console.error('Full delete error:', error);
+        alert('Error deleting hall: ' + error.message + '\n\nCheck browser console for details.');
+    }
+};
+
+    const getHallUsage = async (hallId, hallName) => {
+        try {
+            const response = await fetch(`http://localhost:5000/api/halls/${hallId}/usage`);
+            const data = await response.json();
+            setUsageStats(data);
+            setShowUsage(hallName);
+        } catch (error) {
+            console.error('Error fetching usage stats:', error);
+        }
+    };
+
+    const closeUsageStats = () => {
+        setShowUsage(null);
+        setUsageStats(null);
+    };
+
+    return React.createElement('div', { className: 'space-y-6' },
+        // Add New Hall Card
+        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('h2', { className: 'text-2xl font-bold mb-4 text-green-900' }, 
+                editingHall ? 'Edit Hall' : 'Add New Hall'
+            ),
+            
+            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-3 gap-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Hall Name'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., Hall D, LT 101',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingHall ? editingHall.name : newHall.name,
+                        onChange: (e) => editingHall 
+                            ? setEditingHall({...editingHall, name: e.target.value})
+                            : setNewHall({...newHall, name: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Capacity'),
+                    React.createElement('input', { 
+                        type: 'number', 
+                        placeholder: 'e.g., 150',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingHall ? editingHall.capacity : newHall.capacity,
+                        onChange: (e) => editingHall 
+                            ? setEditingHall({...editingHall, capacity: e.target.value})
+                            : setNewHall({...newHall, capacity: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Facilities'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., Projector, AC, Whiteboard',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingHall ? editingHall.facilities : newHall.facilities,
+                        onChange: (e) => editingHall 
+                            ? setEditingHall({...editingHall, facilities: e.target.value})
+                            : setNewHall({...newHall, facilities: e.target.value})
+                    })
+                )
+            ),
+            
+            React.createElement('div', { className: 'flex space-x-4 mt-4' },
+                editingHall ? 
+                    React.createElement(React.Fragment, null,
+                        React.createElement('button', { 
+                            className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300',
+                            onClick: updateHall
+                        }, 'Update Hall'),
+                        React.createElement('button', { 
+                            className: 'bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition duration-300',
+                            onClick: () => setEditingHall(null)
+                        }, 'Cancel')
+                    ) :
+                    React.createElement('button', { 
+                        className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300',
+                        onClick: addHall
+                    }, 'Add New Hall')
+            )
+        ),
+
+        // Halls List with Management
+        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('div', { className: 'flex justify-between items-center mb-6' },
+                React.createElement('h2', { className: 'text-2xl font-bold text-green-900' }, 'Manage Lecture Halls'),
+                React.createElement('div', { className: 'text-sm text-gray-600' },
+                    `${halls.length} halls in system`
+                )
+            ),
+            
+            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' },
+                halls.map(hall => 
+                    React.createElement('div', { 
+                        key: hall.id, 
+                        className: 'border border-gray-200 rounded-lg p-4 hover:shadow-md transition duration-200'
+                    },
+                        React.createElement('div', { className: 'flex justify-between items-start mb-3' },
+                            React.createElement('h3', { className: 'text-lg font-semibold text-green-900' }, hall.name),
+                            React.createElement('div', { className: 'flex space-x-2' },
+                                React.createElement('button', {
+                                    className: 'text-blue-600 hover:text-blue-800 text-sm font-medium',
+                                    onClick: () => getHallUsage(hall.id, hall.name)
+                                }, '📊 Stats'),
+                                React.createElement('button', {
+                                    className: 'text-yellow-600 hover:text-yellow-800 text-sm font-medium',
+                                    onClick: () => setEditingHall({...hall})
+                                }, '✏️ Edit'),
+                                React.createElement('button', {
+                                    className: 'text-red-600 hover:text-red-800 text-sm font-medium',
+                                    onClick: () => deleteHall(hall.id, hall.name)
+                                }, '🗑️ Delete')
+                            )
+                        ),
+                        
+                        React.createElement('div', { className: 'space-y-2 text-sm text-gray-600' },
+                            React.createElement('div', { className: 'flex justify-between' },
+                                React.createElement('span', null, 'Capacity:'),
+                                React.createElement('span', { className: 'font-semibold' }, `${hall.capacity} students`)
+                            ),
+                            React.createElement('div', null,
+                                React.createElement('span', null, 'Facilities:'),
+                                React.createElement('span', { className: 'ml-2 text-green-700' }, 
+                                    hall.facilities || 'No facilities listed'
+                                )
+                            )
+                        ),
+                        
+                        // Quick actions
+                        React.createElement('div', { className: 'flex space-x-2 mt-3 pt-3 border-t border-gray-100' },
+                            React.createElement('button', {
+                                className: 'text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200',
+                                onClick: () => alert(`Schedule class in ${hall.name}`)
+                            }, 'Schedule Class'),
+                            React.createElement('button', {
+                                className: 'text-xs bg-green-100 text-green-700 px-2 py-1 rounded hover:bg-green-200',
+                                onClick: () => getHallUsage(hall.id, hall.name)
+                            }, 'View Usage')
+                        )
+                    )
+                )
+            )
+        ),
+
+        // Usage Statistics Modal
+        showUsage && usageStats && 
+            React.createElement('div', { className: 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50' },
+                React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4' },
+                    React.createElement('div', { className: 'flex justify-between items-center mb-4' },
+                        React.createElement('h3', { className: 'text-xl font-bold text-green-900' }, 
+                            `Usage Statistics - ${showUsage}`
+                        ),
+                        React.createElement('button', {
+                            className: 'text-gray-500 hover:text-gray-700 text-2xl',
+                            onClick: closeUsageStats
+                        }, '×')
+                    ),
+                    
+                    React.createElement('div', { className: 'space-y-3' },
+                        React.createElement('div', { className: 'grid grid-cols-2 gap-4' },
+                            React.createElement('div', { className: 'bg-blue-50 p-3 rounded-lg text-center' },
+                                React.createElement('div', { className: 'text-2xl font-bold text-blue-900' }, 
+                                    usageStats.total_classes
+                                ),
+                                React.createElement('div', { className: 'text-sm text-blue-700' }, 'Total Classes')
+                            ),
+                            React.createElement('div', { className: 'bg-green-50 p-3 rounded-lg text-center' },
+                                React.createElement('div', { className: 'text-2xl font-bold text-green-900' }, 
+                                    `${usageStats.utilization_rate}%`
+                                ),
+                                React.createElement('div', { className: 'text-sm text-green-700' }, 'Utilization Rate')
+                            )
+                        ),
+                        
+                        usageStats.capacity_warning && 
+                            React.createElement('div', { className: 'bg-yellow-100 border border-yellow-300 p-3 rounded-lg' },
+                                React.createElement('p', { className: 'text-yellow-800 text-sm' }, 
+                                    '💡 ' + usageStats.capacity_warning
+                                )
+                            ),
+                        
+                        React.createElement('div', null,
+                            React.createElement('h4', { className: 'font-semibold text-gray-700 mb-2' }, 'Scheduled Classes:'),
+                            usageStats.weekly_schedule.length > 0 ?
+                                React.createElement('div', { className: 'space-y-2 max-h-40 overflow-y-auto' },
+                                    usageStats.weekly_schedule.map((schedule, index) => 
+                                        React.createElement('div', { 
+                                            key: index,
+                                            className: 'text-sm bg-gray-50 p-2 rounded border'
+                                        },
+                                            `${schedule.course} - ${schedule.day} (${schedule.time})`
+                                        )
+                                    )
+                                ) :
+                                React.createElement('p', { className: 'text-gray-500 text-sm' }, 'No classes scheduled')
+                        )
+                    ),
+                    
+                    React.createElement('button', {
+                        className: 'w-full mt-4 bg-green-900 text-white p-3 rounded-lg hover:bg-green-800 transition duration-300',
+                        onClick: closeUsageStats
+                    }, 'Close')
+                )
+            )
+    );
+}
+
+function CoursesTab() {
+    const [courses, setCourses] = React.useState([]);
+    const [departments, setDepartments] = React.useState([]);
+    const [showAddForm, setShowAddForm] = React.useState(false);
+    const [editingCourse, setEditingCourse] = React.useState(null);
+    const [filterDepartment, setFilterDepartment] = React.useState('');
+    const [filterLevel, setFilterLevel] = React.useState('');
+    
+    const [newCourse, setNewCourse] = React.useState({
+        code: '',
+        name: '',
+        department_id: '',
+        level: '100',
+        credits: '3',
+        description: ''
+    });
+
+    // Load courses and departments
+    React.useEffect(() => {
+        loadCourses();
+        loadDepartments();
+    }, [filterDepartment, filterLevel]);
+
+    const loadCourses = async () => {
+        try {
+            let url = 'http://localhost:5000/api/courses';
+            const params = [];
+            
+            if (filterDepartment) params.push(`department_id=${filterDepartment}`);
+            if (filterLevel) params.push(`level=${filterLevel}`);
+            
+            if (params.length > 0) {
+                url += '?' + params.join('&');
+            }
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            setCourses(data);
+        } catch (error) {
+            console.error('Error loading courses:', error);
+        }
+    };
+
+    const loadDepartments = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/departments');
+            const data = await response.json();
+            setDepartments(data);
+        } catch (error) {
+            console.error('Error loading departments:', error);
+        }
+    };
+
+    const addCourse = async () => {
+        if (!newCourse.code || !newCourse.name || !newCourse.department_id) {
+            alert('Please fill in course code, name, and department');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:5000/api/courses', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(newCourse)
+            });
+            
+            const data = await response.json();
+            if (data.id) {
+                alert('✅ Course created successfully!');
+                setNewCourse({
+                    code: '',
+                    name: '',
+                    department_id: '',
+                    level: '100',
+                    credits: '3',
+                    description: ''
+                });
+                setShowAddForm(false);
+                loadCourses();
+            }
+        } catch (error) {
+            alert('Error adding course: ' + error.message);
+        }
+    };
+
+    const updateCourse = async () => {
+        if (!editingCourse.code || !editingCourse.name || !editingCourse.department_id) {
+            alert('Please fill in course code, name, and department');
+            return;
+        }
+
+        try {
+            const response = await fetch(`http://localhost:5000/api/courses/${editingCourse.id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(editingCourse)
+            });
+            
+            const data = await response.json();
+            if (data.message) {
+                alert('✅ ' + data.message);
+                setEditingCourse(null);
+                loadCourses();
+            }
+        } catch (error) {
+            alert('Error updating course: ' + error.message);
+        }
+    };
+
+    const deleteCourse = async (courseId, courseName) => {
+        if (!confirm(`Are you sure you want to delete "${courseName}"? This action cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            // First check if course has scheduled classes
+            const schedulesResponse = await fetch('http://localhost:5000/api/schedules');
+            const schedules = await schedulesResponse.json();
+            const courseSchedules = schedules.filter(s => s.course_code === courseName);
+
+            if (courseSchedules.length > 0) {
+                alert(`🚫 Cannot delete course!\n\nThis course has ${courseSchedules.length} scheduled classes. Please delete the schedules first.`);
+                return;
+            }
+
+            // If no schedules, delete the course
+            const response = await fetch(`http://localhost:5000/api/courses/${courseId}`, {
+                method: 'DELETE',
+            });
+            
+            const data = await response.json();
+            alert('✅ ' + data.message);
+            loadCourses();
+            
+        } catch (error) {
+            alert('Error deleting course: ' + error.message);
+        }
+    };
+
+    const getDepartmentName = (departmentId) => {
+        const dept = departments.find(d => d.id == departmentId);
+        return dept ? dept.name : 'Unknown';
+    };
+
+    return React.createElement('div', { className: 'space-y-6' },
+        // Header with Stats and Actions
+        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-6' },
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Total Courses'),
+                React.createElement('p', { className: 'text-3xl font-bold text-purple-900' }, courses.length),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Across all departments')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Computer Science'),
+                React.createElement('p', { className: 'text-3xl font-bold text-blue-900' }, 
+                    courses.filter(c => c.department_id == 1).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'COS courses')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Level 100'),
+                React.createElement('p', { className: 'text-3xl font-bold text-green-900' }, 
+                    courses.filter(c => c.level == 100).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'First year courses')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Level 400'),
+                React.createElement('p', { className: 'text-3xl font-bold text-yellow-900' }, 
+                    courses.filter(c => c.level == 400).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Final year courses')
+            )
+        ),
+
+        // Filters and Add Button
+        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('div', { className: 'flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0' },
+                React.createElement('h2', { className: 'text-2xl font-bold text-green-900' }, 'Course Management'),
+                React.createElement('button', {
+                    className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300 flex items-center space-x-2',
+                    onClick: () => setShowAddForm(true)
+                },
+                    React.createElement('span', null, '➕'),
+                    React.createElement('span', null, 'Add New Course')
+                )
+            ),
+            
+            // Filters
+            React.createElement('div', { className: 'flex flex-wrap gap-4 mt-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Filter by Department'),
+                    React.createElement('select', {
+                        className: 'p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterDepartment,
+                        onChange: (e) => setFilterDepartment(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Departments'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Filter by Level'),
+                    React.createElement('select', {
+                        className: 'p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterLevel,
+                        onChange: (e) => setFilterLevel(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Levels'),
+                        React.createElement('option', { value: '100' }, 'Level 100'),
+                        React.createElement('option', { value: '200' }, 'Level 200'),
+                        React.createElement('option', { value: '300' }, 'Level 300'),
+                        React.createElement('option', { value: '400' }, 'Level 400')
+                    )
+                ),
+                
+                React.createElement('button', {
+                    className: 'bg-gray-500 text-white px-4 py-3 rounded-lg hover:bg-gray-600 transition duration-300 mt-6',
+                    onClick: () => {
+                        setFilterDepartment('');
+                        setFilterLevel('');
+                    }
+                }, 'Clear Filters')
+            )
+        ),
+
+        // Add/Edit Course Form
+        (showAddForm || editingCourse) && React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('h2', { className: 'text-2xl font-bold mb-4 text-green-900' }, 
+                editingCourse ? 'Edit Course' : 'Add New Course'
+            ),
+            
+            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Course Code *'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., COS 301',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.code : newCourse.code,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, code: e.target.value})
+                            : setNewCourse({...newCourse, code: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Course Name *'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., Operating Systems',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.name : newCourse.name,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, name: e.target.value})
+                            : setNewCourse({...newCourse, name: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Department *'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.department_id : newCourse.department_id,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, department_id: e.target.value})
+                            : setNewCourse({...newCourse, department_id: e.target.value})
+                    },
+                        React.createElement('option', { value: '' }, 'Select Department'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Level'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.level : newCourse.level,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, level: e.target.value})
+                            : setNewCourse({...newCourse, level: e.target.value})
+                    },
+                        React.createElement('option', { value: '100' }, 'Level 100'),
+                        React.createElement('option', { value: '200' }, 'Level 200'),
+                        React.createElement('option', { value: '300' }, 'Level 300'),
+                        React.createElement('option', { value: '400' }, 'Level 400')
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Credit Hours'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.credits : newCourse.credits,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, credits: e.target.value})
+                            : setNewCourse({...newCourse, credits: e.target.value})
+                    },
+                        React.createElement('option', { value: '2' }, '2 Credits'),
+                        React.createElement('option', { value: '3' }, '3 Credits'),
+                        React.createElement('option', { value: '4' }, '4 Credits')
+                    )
+                )
+            ),
+            
+            React.createElement('div', { className: 'mt-4' },
+                React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Description'),
+                React.createElement('textarea', { 
+                    placeholder: 'Course description...',
+                    rows: 3,
+                    className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                    value: editingCourse ? editingCourse.description : newCourse.description,
+                    onChange: (e) => editingCourse 
+                        ? setEditingCourse({...editingCourse, description: e.target.value})
+                        : setNewCourse({...newCourse, description: e.target.value})
+                })
+            ),
+            
+            React.createElement('div', { className: 'flex space-x-4 mt-4' },
+                editingCourse ? 
+                    React.createElement(React.Fragment, null,
+                        React.createElement('button', { 
+                            className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300',
+                            onClick: updateCourse
+                        }, 'Update Course'),
+                        React.createElement('button', { 
+                            className: 'bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition duration-300',
+                            onClick: () => setEditingCourse(null)
+                        }, 'Cancel')
+                    ) :
+                    React.createElement(React.Fragment, null,
+                        React.createElement('button', { 
+                            className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300',
+                            onClick: addCourse
+                        }, 'Add Course'),
+                        React.createElement('button', { 
+                            className: 'bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition duration-300',
+                            onClick: () => setShowAddForm(false)
+                        }, 'Cancel')
+                    )
+            )
+        ),
+
+        // Courses List
+        React.createElement('div', { className: 'bg-white rounded-lg shadow-md overflow-hidden' },
+            React.createElement('div', { className: 'p-4 bg-gray-50 border-b' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-800' }, 
+                    `Course List (${courses.length} courses)`
+                )
+            ),
+            
+            React.createElement('table', { className: 'min-w-full divide-y divide-gray-200' },
+                React.createElement('thead', { className: 'bg-gray-50' },
+                    React.createElement('tr', null,
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Course Code'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Course Name'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Department'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Level'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Credits'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Actions')
+                    )
+                ),
+                React.createElement('tbody', { className: 'bg-white divide-y divide-gray-200' },
+                    courses.length > 0 ? courses.map(course => 
+                        React.createElement('tr', { key: course.id, className: 'hover:bg-gray-50' },
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900' }, course.code),
+                            React.createElement('td', { className: 'px-6 py-4 text-sm text-gray-900' }, course.name),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                getDepartmentName(course.department_id)
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                React.createElement('span', { className: 'px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs' },
+                                    `Level ${course.level}`
+                                )
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                `${course.credits || '3'} Credits`
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm font-medium' },
+                                React.createElement('div', { className: 'flex space-x-2' },
+                                    React.createElement('button', {
+                                        className: 'text-yellow-600 hover:text-yellow-900',
+                                        onClick: () => setEditingCourse(course)
+                                    }, '✏️ Edit'),
+                                    React.createElement('button', {
+                                        className: 'text-red-600 hover:text-red-900',
+                                        onClick: () => deleteCourse(course.id, course.name)
+                                    }, '🗑️ Delete')
+                                )
+                            )
+                        )
+                    ) :
+                    React.createElement('tr', null,
+                        React.createElement('td', { colSpan: 6, className: 'px-6 py-4 text-center text-sm text-gray-500' },
+                            'No courses found. ' + (filterDepartment || filterLevel ? 'Try changing your filters.' : 'Add your first course!')
+                        )
+                    )
+                )
+            )
+        )
+    );
+}
+
+                // Enhanced Schedule Tab with Conflict Detection
+// Enhanced ScheduleTab with Batch Scheduling - CORRECTED VERSION
+function ScheduleTab({ halls, loadSchedules }) {
+    const [newSchedule, setNewSchedule] = React.useState({ 
+        course_id: '', 
+        course_name: '', 
+        hall_name: '', 
+        day: 'Monday', 
+        start_time: '09:00', 
+        end_time: '11:00',
+        department_id: '',
+        total_students: ''
+    });
+    const [checkingAvailability, setCheckingAvailability] = React.useState(false);
+    const [availability, setAvailability] = React.useState(null);
+    const [courses, setCourses] = React.useState([]);
+    const [departments, setDepartments] = React.useState([]);
+    const [loading, setLoading] = React.useState(false);
+    const [batchPreview, setBatchPreview] = React.useState(null);
+
+    // Load courses and departments
+    React.useEffect(() => {
+        loadCourses();
+        loadDepartments();
+    }, []);
+
+    const loadCourses = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/courses');
+            const data = await response.json();
+            setCourses(data);
+        } catch (error) {
+            console.error('Error loading courses:', error);
+        }
+    };
+
+    const loadDepartments = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/departments');
+            const data = await response.json();
+            setDepartments(data);
+        } catch (error) {
+            console.error('Error loading departments:', error);
+        }
+    };
+
+    // Calculate batch requirements in real-time
+    React.useEffect(() => {
+        calculateBatchRequirements();
+    }, [newSchedule.hall_name, newSchedule.total_students]);
+
+    const calculateBatchRequirements = () => {
+        if (!newSchedule.hall_name || !newSchedule.total_students) {
+            setBatchPreview(null);
+            return;
+        }
+
+        const hall = halls.find(h => h.name === newSchedule.hall_name);
+        if (!hall) return;
+
+        const totalStudents = parseInt(newSchedule.total_students);
+        const hallCapacity = hall.capacity;
+        const batchesRequired = Math.ceil(totalStudents / hallCapacity);
+
+        if (batchesRequired > 1) {
+            setBatchPreview({
+                batchesRequired,
+                hallCapacity,
+                totalStudents,
+                studentsPerBatch: Math.ceil(totalStudents / batchesRequired),
+                message: `⚠️ Requires ${batchesRequired} batches (${hallCapacity} students per hall)`
+            });
+        } else {
+            setBatchPreview({
+                batchesRequired: 1,
+                hallCapacity,
+                totalStudents,
+                studentsPerBatch: totalStudents,
+                message: '✅ Single batch sufficient'
+            });
+        }
+    };
+
+    // Handle course selection
+    const handleCourseChange = (courseId) => {
+        const selectedCourse = courses.find(course => course.id == courseId);
+        if (selectedCourse) {
+            setNewSchedule({
+                ...newSchedule,
+                course_id: courseId,
+                course_name: selectedCourse.name,
+                course_code: selectedCourse.code,
+                department_id: selectedCourse.department_id
+            });
+        }
+    };
+
+    const addSchedule = async () => {
+    if (!newSchedule.course_id || !newSchedule.hall_name || !newSchedule.total_students) {
+        alert('Please select course, hall, and enter total number of students');
+        return;
+    }
+
+    setLoading(true);
+
+    try {
+        console.log('Sending request to:', 'http://localhost:5000/api/smart-schedule');
+        
+        const response = await fetch('http://localhost:5000/api/smart-schedule', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                course_code: newSchedule.course_code,
+                course_name: newSchedule.course_name,
+                hall_name: newSchedule.hall_name,
+                day: newSchedule.day,
+                start_time: newSchedule.start_time,
+                end_time: newSchedule.end_time,
+                department_id: newSchedule.department_id,
+                total_students: parseInt(newSchedule.total_students)
+            })
+        });
+
+        // Check if response is HTML instead of JSON
+        const responseText = await response.text();
+        console.log('Raw response:', responseText.substring(0, 200)); // Log first 200 chars
+
+        if (responseText.startsWith('<!DOCTYPE') || responseText.startsWith('<html')) {
+            throw new Error('Server returned HTML instead of JSON. Backend might not be running.');
+        }
+
+        // Try to parse as JSON
+        const data = JSON.parse(responseText);
+        
+        if (!response.ok) {
+            throw new Error(data.error || 'Request failed');
+        }
+        
+        if (data.message) {
+            alert('✅ ' + data.message);
+            if (data.batches > 1) {
+                alert(`📋 Batch Schedule Created:\n${data.schedules.map(s => 
+                    `• ${s.batch_name}: ${s.day} ${s.start_time}-${s.end_time} (${s.student_count} students)`
+                ).join('\n')}`);
+            }
+            
+            setNewSchedule({ 
+                course_id: '', 
+                course_name: '', 
+                course_code: '',
+                hall_name: '', 
+                day: 'Monday', 
+                start_time: '09:00', 
+                end_time: '11:00',
+                department_id: '',
+                total_students: ''
+            });
+            setBatchPreview(null);
+            loadSchedules();
+        }
+    } catch (error) {
+        console.error('Schedule error:', error);
+        if (error.message.includes('HTML')) {
+            alert('🚨 Backend server not running! Please start your server with: node server.js');
+        } else {
+            alert('Error adding schedule: ' + error.message);
+        }
+    }
+    
+    setLoading(false);
+};
+
+    return React.createElement('div', { className: 'max-w-4xl mx-auto' },
+        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('h2', { className: 'text-2xl font-bold mb-2 text-blue-900' }, 'Smart Batch Scheduling'),
+            React.createElement('p', { className: 'text-gray-600 mb-6' }, 
+                'Automatically splits overcrowded courses into batches (A, B, C...) based on hall capacity'
+            ),
+            
+            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-6' },
+                // Left Column - Form
+                React.createElement('div', { className: 'space-y-4' },
+                    // Course Selection
+                    React.createElement('div', null,
+                        React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Select Course *'),
+                        React.createElement('select', { 
+                            className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500',
+                            value: newSchedule.course_id,
+                            onChange: (e) => handleCourseChange(e.target.value)
+                        },
+                            React.createElement('option', { value: '' }, 'Choose a course...'),
+                            courses.map(course => 
+                                React.createElement('option', { key: course.id, value: course.id }, 
+                                    `${course.code} - ${course.name}`
+                                )
+                            )
+                        ),
+                        newSchedule.course_name && 
+                            React.createElement('p', { className: 'text-sm text-green-600 mt-1' }, 
+                                `Selected: ${newSchedule.course_name}`
+                            )
+                    ),
+                    
+                    // Total Students Input
+                    React.createElement('div', null,
+                        React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Total Students *'),
+                        React.createElement('input', { 
+                            type: 'number', 
+                            placeholder: 'e.g., 200',
+                            className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500',
+                            value: newSchedule.total_students,
+                            onChange: (e) => setNewSchedule({...newSchedule, total_students: e.target.value})
+                        }),
+                        React.createElement('p', { className: 'text-xs text-gray-500 mt-1' }, 
+                            'Total number of students registered for this course'
+                        )
+                    ),
+                    
+                    React.createElement('div', null,
+                        React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Select Hall *'),
+                        React.createElement('select', { 
+                            className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500',
+                            value: newSchedule.hall_name,
+                            onChange: (e) => setNewSchedule({...newSchedule, hall_name: e.target.value})
+                        },
+                            React.createElement('option', { value: '' }, 'Choose a hall...'),
+                            halls.map(hall => 
+                                React.createElement('option', { key: hall.id, value: hall.name }, 
+                                    `${hall.name} (Capacity: ${hall.capacity})`
+                                )
+                            )
+                        )
+                    ),
+                    
+                    React.createElement('div', null,
+                        React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Day'),
+                        React.createElement('select', { 
+                            className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500',
+                            value: newSchedule.day,
+                            onChange: (e) => setNewSchedule({...newSchedule, day: e.target.value})
+                        },
+                            ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(day => 
+                                React.createElement('option', { key: day, value: day }, day)
+                            )
+                        )
+                    ),
+                    
+                    React.createElement('div', { className: 'grid grid-cols-2 gap-4' },
+                        React.createElement('div', null,
+                            React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Start Time'),
+                            React.createElement('input', { 
+                                type: 'time', 
+                                className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500',
+                                value: newSchedule.start_time,
+                                onChange: (e) => setNewSchedule({...newSchedule, start_time: e.target.value})
+                            })
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'End Time'),
+                            React.createElement('input', { 
+                                type: 'time', 
+                                className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500',
+                                value: newSchedule.end_time,
+                                onChange: (e) => setNewSchedule({...newSchedule, end_time: e.target.value})
+                            })
+                        )
+                    ),
+                    
+                    // Batch Preview - FIXED SYNTAX
+                    batchPreview && React.createElement('div', { 
+                        className: `p-3 rounded-lg border ${
+                            batchPreview.batchesRequired > 1 
+                                ? 'bg-yellow-50 border-yellow-300 text-yellow-800'
+                                : 'bg-green-50 border-green-300 text-green-800'
+                        }` 
+                    },
+                        React.createElement('div', { className: 'font-semibold' }, batchPreview.message),
+                        batchPreview.batchesRequired > 1 && 
+                            React.createElement('div', { className: 'text-sm mt-2' },
+                                `• ${batchPreview.batchesRequired} batches required`,
+                                React.createElement('br'),
+                                `• ${batchPreview.studentsPerBatch} students per batch`,
+                                React.createElement('br'),
+                                `• Time will be split automatically`
+                            )
+                    ),
+                    
+                    // Schedule Button
+                    React.createElement('button', { 
+                        className: `w-full p-3 rounded-lg text-white font-semibold transition duration-300 flex items-center justify-center ${
+                            loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-900 hover:bg-blue-800'
+                        }`,
+                        onClick: addSchedule,
+                        disabled: loading
+                    }, 
+                        loading ? 
+                            React.createElement(React.Fragment, null,
+                                React.createElement('div', { className: 'animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2' }),
+                                'Creating Batch Schedule...'
+                            ) :
+                            'Create Smart Schedule'
+                    )
+                ),
+                
+                // Right Column - Information
+                React.createElement('div', { className: 'bg-blue-50 p-4 rounded-lg' },
+                    React.createElement('h3', { className: 'text-lg font-semibold text-blue-900 mb-3' }, 'Batch Scheduling System'),
+                    React.createElement('div', { className: 'space-y-3 text-sm text-blue-800' },
+                        React.createElement('div', { className: 'bg-white p-3 rounded border' },
+                            React.createElement('h4', { className: 'font-semibold mb-2' }, '🎯 How It Works:'),
+                            React.createElement('ul', { className: 'space-y-1 list-disc list-inside' },
+                                React.createElement('li', null, 'Enter total students for the course'),
+                                React.createElement('li', null, 'System calculates required batches'),
+                                React.createElement('li', null, 'Time slots are automatically split'),
+                                React.createElement('li', null, 'Each batch gets equal time allocation')
+                            )
+                        ),
+                        
+                        React.createElement('div', { className: 'bg-white p-3 rounded border' },
+                            React.createElement('h4', { className: 'font-semibold mb-2' }, '📊 Example:'),
+                            React.createElement('ul', { className: 'space-y-1' },
+                                React.createElement('li', null, 'Course: COS 101 (200 students)'),
+                                React.createElement('li', null, 'Hall A (Capacity: 100)'),
+                                React.createElement('li', null, '→ Creates: Batch A & Batch B'),
+                                React.createElement('li', null, '→ Time: 9-10AM (A), 10-11AM (B)')
+                            )
+                        ),
+                        
+                        React.createElement('div', { className: 'bg-yellow-100 border border-yellow-300 p-3 rounded-lg' },
+                            React.createElement('h4', { className: 'font-semibold text-yellow-800 mb-2' }, '💡 Benefits:'),
+                            React.createElement('ul', { className: 'space-y-1 text-yellow-700 list-disc list-inside' },
+                                React.createElement('li', null, 'No overcrowding in lecture halls'),
+                                React.createElement('li', null, 'Better learning environment'),
+                                React.createElement('li', null, 'Optimal space utilization'),
+                                React.createElement('li', null, 'Automatic conflict prevention')
+                            )
+                        )
+                    ),
+
+                    // Course Information Display
+                    newSchedule.course_id && 
+                        React.createElement('div', { className: 'mt-4 p-3 bg-green-100 border border-green-300 rounded-lg' },
+                            React.createElement('h4', { className: 'font-semibold text-green-800 mb-2' }, '📚 Course Info:'),
+                            React.createElement('p', { className: 'text-sm text-green-700' }, 
+                                `${newSchedule.course_code} - ${newSchedule.course_name}`
+                            ),
+                            newSchedule.department_id && 
+                                React.createElement('p', { className: 'text-sm text-green-700' }, 
+                                    `Department: ${departments.find(d => d.id == newSchedule.department_id)?.name || 'Unknown'}`
+                                )
+                        )
+                )
+            )
+        )
+    );
+}
+                
+                function TimetableTab({ schedules }) {
+    const [filterDepartment, setFilterDepartment] = React.useState('');
+    const [filterDay, setFilterDay] = React.useState('');
+    const [filterHall, setFilterHall] = React.useState('');
+    const [departments, setDepartments] = React.useState([]);
+    const [halls, setHalls] = React.useState([]);
+
+    React.useEffect(() => {
+        loadDepartments();
+        loadHalls();
+    }, []);
+
+    const loadDepartments = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/departments');
+            const data = await response.json();
+            setDepartments(data);
+        } catch (error) {
+            console.error('Error loading departments:', error);
+        }
+    };
+
+    const loadHalls = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/halls');
+            const data = await response.json();
+            setHalls(data);
+        } catch (error) {
+            console.error('Error loading halls:', error);
+        }
+    };
+
+    // Filter schedules based on filters
+    const filteredSchedules = schedules.filter(schedule => {
+        return (!filterDepartment || schedule.department_id == filterDepartment) &&
+               (!filterDay || schedule.day === filterDay) &&
+               (!filterHall || schedule.hall_name === filterHall);
+    });
+
+    // Group schedules by day for better organization
+    const schedulesByDay = {
+        'Monday': filteredSchedules.filter(s => s.day === 'Monday'),
+        'Tuesday': filteredSchedules.filter(s => s.day === 'Tuesday'),
+        'Wednesday': filteredSchedules.filter(s => s.day === 'Wednesday'),
+        'Thursday': filteredSchedules.filter(s => s.day === 'Thursday'),
+        'Friday': filteredSchedules.filter(s => s.day === 'Friday'),
+        'Saturday': filteredSchedules.filter(s => s.day === 'Saturday')
+    };
+
+    const getDepartmentName = (departmentId) => {
+        const dept = departments.find(d => d.id == departmentId);
+        return dept ? dept.name : 'Unknown';
+    };
+
+    const clearFilters = () => {
+        setFilterDepartment('');
+        setFilterDay('');
+        setFilterHall('');
+    };
+
+    return React.createElement('div', { className: 'space-y-6' },
+        // Header and Stats
+        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-6' },
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Total Schedules'),
+                React.createElement('p', { className: 'text-3xl font-bold text-blue-900' }, schedules.length),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'All scheduled classes')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'This Week'),
+                React.createElement('p', { className: 'text-3xl font-bold text-green-900' }, filteredSchedules.length),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Filtered schedules')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Halls Used'),
+                React.createElement('p', { className: 'text-3xl font-bold text-purple-900' }, 
+                    [...new Set(schedules.map(s => s.hall_name))].length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Active lecture halls')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Departments'),
+                React.createElement('p', { className: 'text-3xl font-bold text-yellow-900' }, 
+                    [...new Set(schedules.map(s => s.department_id))].length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'With scheduled classes')
+            )
+        ),
+
+        // Filters
+        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('h2', { className: 'text-2xl font-bold text-green-900 mb-4' }, 'Timetable Filters'),
+            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Department'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterDepartment,
+                        onChange: (e) => setFilterDepartment(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Departments'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Day'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterDay,
+                        onChange: (e) => setFilterDay(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Days'),
+                        ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(day => 
+                            React.createElement('option', { key: day, value: day }, day)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Hall'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterHall,
+                        onChange: (e) => setFilterHall(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Halls'),
+                        halls.map(hall => 
+                            React.createElement('option', { key: hall.id, value: hall.name }, hall.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', { className: 'flex items-end' },
+                    React.createElement('button', {
+                        className: 'w-full bg-gray-500 text-white p-3 rounded-lg hover:bg-gray-600 transition duration-300',
+                        onClick: clearFilters
+                    }, 'Clear Filters')
+                )
+            )
+        ),
+
+        // Timetable View
+        React.createElement('div', { className: 'space-y-6' },
+            Object.entries(schedulesByDay).map(([day, daySchedules]) => 
+                daySchedules.length > 0 && React.createElement('div', { 
+                    key: day, 
+                    className: 'bg-white rounded-lg shadow-md overflow-hidden' 
+                },
+                    React.createElement('div', { className: 'bg-green-900 text-white p-4' },
+                        React.createElement('h3', { className: 'text-xl font-bold' }, day)
+                    ),
+                    
+                    React.createElement('div', { className: 'p-6' },
+                        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' },
+                            daySchedules.map(schedule => 
+                                React.createElement('div', { 
+                                    key: schedule.id,
+                                    className: 'border border-gray-200 rounded-lg p-4 hover:shadow-md transition duration-200'
+                                },
+                                    React.createElement('div', { className: 'flex justify-between items-start mb-3' },
+                                        React.createElement('h4', { className: 'text-lg font-semibold text-green-900' }, 
+                                            schedule.course_name
+                                        ),
+                                        React.createElement('span', { 
+                                            className: 'px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium'
+                                        }, schedule.course_code)
+                                    ),
+                                    
+                                    React.createElement('div', { className: 'space-y-2 text-sm text-gray-600' },
+                                        React.createElement('div', { className: 'flex justify-between' },
+                                            React.createElement('span', null, 'Time:'),
+                                            React.createElement('span', { className: 'font-semibold' }, 
+                                                `${schedule.start_time} - ${schedule.end_time}`
+                                            )
+                                        ),
+                                        React.createElement('div', { className: 'flex justify-between' },
+                                            React.createElement('span', null, 'Hall:'),
+                                            React.createElement('span', { className: 'font-semibold text-green-700' }, 
+                                                schedule.hall_name
+                                            )
+                                        ),
+                                        React.createElement('div', { className: 'flex justify-between' },
+                                            React.createElement('span', null, 'Department:'),
+                                            React.createElement('span', { className: 'font-semibold' }, 
+                                                getDepartmentName(schedule.department_id)
+                                            )
+                                        )
+                                    ),
+                                    
+                                    React.createElement('div', { className: 'flex space-x-2 mt-3 pt-3 border-t border-gray-100' },
+                                        React.createElement('span', { 
+                                            className: 'text-xs bg-green-100 text-green-700 px-2 py-1 rounded'
+                                        }, schedule.day),
+                                        React.createElement('span', { 
+                                            className: 'text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded'
+                                        }, `${schedule.start_time}-${schedule.end_time}`)
+                                    )
+                                )
+                            )
+                        ),
+                        
+                        daySchedules.length === 0 && 
+                            React.createElement('p', { className: 'text-gray-500 text-center py-4' }, 
+                                'No classes scheduled for ' + day
+                            )
+                    )
+                )
+            ),
+            
+            filteredSchedules.length === 0 && 
+                React.createElement('div', { className: 'bg-white rounded-lg shadow-md p-8 text-center' },
+                    React.createElement('h3', { className: 'text-xl font-bold text-gray-700 mb-2' }, 'No Schedules Found'),
+                    React.createElement('p', { className: 'text-gray-500' }, 
+                        'Try adjusting your filters or schedule some classes first.'
+                    )
+                )
+        )
+    );
+}
+
+                function StudentsTab() {
+    const [students, setStudents] = React.useState([]);
+    const [showAddForm, setShowAddForm] = React.useState(false);
+    const [filterDepartment, setFilterDepartment] = React.useState('');
+    const [filterLevel, setFilterLevel] = React.useState('');
+    const [departments, setDepartments] = React.useState([]);
+
+    // Sample student data - in real app, this would come from your backend
+    const sampleStudents = [
+    { 
+        id: 1, 
+        studentId: '2021/249093', 
+        name: 'ONAH NMACHUKWU LORETTA', 
+        department_id: 1, 
+        department: 'Computer Science',
+        level: 400,
+        email: 'onah.loretta@unn.edu.ng',
+        phone: '08012345678'
+    },
+];
+
+    const [newStudent, setNewStudent] = React.useState({
+        studentId: '',
+        name: '',
+        department_id: '',
+        level: '100',
+        email: '',
+        phone: ''
+    });
+
+    React.useEffect(() => {
+        loadStudents();
+        loadDepartments();
+    }, [filterDepartment, filterLevel]);
+
+    const loadStudents = async () => {
+        // In a real app, you'd fetch from /api/students
+        // For now, we'll use the sample data with filtering
+        let filteredStudents = sampleStudents;
+        
+        if (filterDepartment) {
+            filteredStudents = filteredStudents.filter(student => student.department_id == filterDepartment);
+        }
+        
+        if (filterLevel) {
+            filteredStudents = filteredStudents.filter(student => student.level == filterLevel);
+        }
+        
+        setStudents(filteredStudents);
+    };
+
+    const loadDepartments = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/departments');
+            const data = await response.json();
+            setDepartments(data);
+        } catch (error) {
+            console.error('Error loading departments:', error);
+        }
+    };
+
+    const addStudent = async () => {
+        if (!newStudent.studentId || !newStudent.name || !newStudent.department_id) {
+            alert('Please fill in Student ID, Name, and Department');
+            return;
+        }
+
+        // In a real app, you'd POST to /api/students
+        const newStudentWithId = {
+            ...newStudent,
+            id: students.length + 1,
+            department: departments.find(d => d.id == newStudent.department_id)?.name
+        };
+
+        setStudents([...students, newStudentWithId]);
+        alert('✅ Student added successfully!');
+        
+        setNewStudent({
+            studentId: '',
+            name: '',
+            department_id: '',
+            level: '100',
+            email: '',
+            phone: ''
+        });
+        setShowAddForm(false);
+    };
+
+    const deleteStudent = async (studentId, studentName) => {
+        if (!confirm(`Are you sure you want to delete "${studentName}"? This action cannot be undone.`)) {
+            return;
+        }
+
+        // In a real app, you'd DELETE from /api/students/:id
+        setStudents(students.filter(s => s.id !== studentId));
+        alert('✅ Student deleted successfully!');
+    };
+
+    const getDepartmentName = (departmentId) => {
+        const dept = departments.find(d => d.id == departmentId);
+        return dept ? dept.name : 'Unknown';
+    };
+
+    return React.createElement('div', { className: 'space-y-6' },
+        // Header with Stats
+        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-6' },
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Total Students'),
+                React.createElement('p', { className: 'text-3xl font-bold text-blue-900' }, students.length),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Registered students')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Computer Science'),
+                React.createElement('p', { className: 'text-3xl font-bold text-green-900' }, 
+                    students.filter(s => s.department_id == 1).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'COS students')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Level 200'),
+                React.createElement('p', { className: 'text-3xl font-bold text-purple-900' }, 
+                    students.filter(s => s.level == 200).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Second year students')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Level 400'),
+                React.createElement('p', { className: 'text-3xl font-bold text-yellow-900' }, 
+                    students.filter(s => s.level == 400).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Final year students')
+            )
+        ),
+
+        // Filters and Add Button
+        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('div', { className: 'flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0' },
+                React.createElement('h2', { className: 'text-2xl font-bold text-green-900' }, 'Student Management'),
+                React.createElement('button', {
+                    className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300 flex items-center space-x-2',
+                    onClick: () => setShowAddForm(true)
+                },
+                    React.createElement('span', null, '👤'),
+                    React.createElement('span', null, 'Add New Student')
+                )
+            ),
+            
+            // Filters
+            React.createElement('div', { className: 'flex flex-wrap gap-4 mt-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Filter by Department'),
+                    React.createElement('select', {
+                        className: 'p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterDepartment,
+                        onChange: (e) => setFilterDepartment(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Departments'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Filter by Level'),
+                    React.createElement('select', {
+                        className: 'p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterLevel,
+                        onChange: (e) => setFilterLevel(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Levels'),
+                        React.createElement('option', { value: '100' }, 'Level 100'),
+                        React.createElement('option', { value: '200' }, 'Level 200'),
+                        React.createElement('option', { value: '300' }, 'Level 300'),
+                        React.createElement('option', { value: '400' }, 'Level 400')
+                    )
+                ),
+                
+                React.createElement('button', {
+                    className: 'bg-gray-500 text-white px-4 py-3 rounded-lg hover:bg-gray-600 transition duration-300 mt-6',
+                    onClick: () => {
+                        setFilterDepartment('');
+                        setFilterLevel('');
+                    }
+                }, 'Clear Filters')
+            )
+        ),
+
+        // Add Student Form
+        showAddForm && React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('h2', { className: 'text-2xl font-bold mb-4 text-green-900' }, 'Add New Student'),
+            
+            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 gap-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Student ID *'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., UG/20/CSC/001',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: newStudent.studentId,
+                        onChange: (e) => setNewStudent({...newStudent, studentId: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Full Name *'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., John Doe',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: newStudent.name,
+                        onChange: (e) => setNewStudent({...newStudent, name: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Department *'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: newStudent.department_id,
+                        onChange: (e) => setNewStudent({...newStudent, department_id: e.target.value})
+                    },
+                        React.createElement('option', { value: '' }, 'Select Department'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Level'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: newStudent.level,
+                        onChange: (e) => setNewStudent({...newStudent, level: e.target.value})
+                    },
+                        React.createElement('option', { value: '100' }, 'Level 100'),
+                        React.createElement('option', { value: '200' }, 'Level 200'),
+                        React.createElement('option', { value: '300' }, 'Level 300'),
+                        React.createElement('option', { value: '400' }, 'Level 400')
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Email'),
+                    React.createElement('input', { 
+                        type: 'email', 
+                        placeholder: 'e.g., john.doe@unn.edu.ng',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: newStudent.email,
+                        onChange: (e) => setNewStudent({...newStudent, email: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Phone'),
+                    React.createElement('input', { 
+                        type: 'tel', 
+                        placeholder: 'e.g., 08012345678',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: newStudent.phone,
+                        onChange: (e) => setNewStudent({...newStudent, phone: e.target.value})
+                    })
+                )
+            ),
+            
+            React.createElement('div', { className: 'flex space-x-4 mt-4' },
+                React.createElement('button', { 
+                    className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300',
+                    onClick: addStudent
+                }, 'Add Student'),
+                React.createElement('button', { 
+                    className: 'bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition duration-300',
+                    onClick: () => setShowAddForm(false)
+                }, 'Cancel')
+            )
+        ),
+
+        // Students List
+        React.createElement('div', { className: 'bg-white rounded-lg shadow-md overflow-hidden' },
+            React.createElement('div', { className: 'p-4 bg-gray-50 border-b' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-800' }, 
+                    `Student List (${students.length} students)`
+                )
+            ),
+            
+            React.createElement('table', { className: 'min-w-full divide-y divide-gray-200' },
+                React.createElement('thead', { className: 'bg-gray-50' },
+                    React.createElement('tr', null,
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Student ID'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Name'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Department'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Level'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Contact'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Actions')
+                    )
+                ),
+                React.createElement('tbody', { className: 'bg-white divide-y divide-gray-200' },
+                    students.length > 0 ? students.map(student => 
+                        React.createElement('tr', { key: student.id, className: 'hover:bg-gray-50' },
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900' }, student.studentId),
+                            React.createElement('td', { className: 'px-6 py-4 text-sm text-gray-900' }, student.name),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                getDepartmentName(student.department_id)
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                React.createElement('span', { className: 'px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs' },
+                                    `Level ${student.level}`
+                                )
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                React.createElement('div', null,
+                                    React.createElement('div', null, student.email),
+                                    React.createElement('div', { className: 'text-xs text-gray-400' }, student.phone)
+                                )
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm font-medium' },
+                                React.createElement('div', { className: 'flex space-x-2' },
+                                    React.createElement('button', {
+                                        className: 'text-blue-600 hover:text-blue-900',
+                                        onClick: () => alert(`View details for ${student.name}`)
+                                    }, '👁️ View'),
+                                    React.createElement('button', {
+                                        className: 'text-red-600 hover:text-red-900',
+                                        onClick: () => deleteStudent(student.id, student.name)
+                                    }, '🗑️ Delete')
+                                )
+                            )
+                        )
+                    ) :
+                    React.createElement('tr', null,
+                        React.createElement('td', { colSpan: 6, className: 'px-6 py-4 text-center text-sm text-gray-500' },
+                            'No students found. ' + (filterDepartment || filterLevel ? 'Try changing your filters.' : 'Add your first student!')
+                        )
+                    )
+                )
+            )
+        )
+    );
+}
+
+                return React.createElement('div', { className: 'flex min-h-screen bg-gray-100' },
+                    // Sidebar
+                    React.createElement(Sidebar),
+                    
+                    // Main Content
+                    React.createElement('div', { className: 'flex-1' },
+                        // Top Header
+                        React.createElement('header', { className: 'bg-white shadow-sm border-b p-4' },
+                            React.createElement('div', { className: 'flex justify-between items-center' },
+                                React.createElement('h1', { className: 'text-2xl font-bold text-gray-800' }, 
+                                    getTabTitle(activeTab)
+                                ),
+                                React.createElement('div', { className: 'flex items-center space-x-4' },
+                                    React.createElement('span', { className: 'text-gray-600' }, 'Welcome, Admin'),
+                                    React.createElement('div', { className: 'w-8 h-8 bg-green-900 rounded-full flex items-center justify-center text-white font-bold' }, 'A')
+                                )
+                            )
+                        ),
+                        
+                        // Page Content
+                        React.createElement('main', { className: 'p-6' },
+                            React.createElement(MainContent)
+                        )
+                    )
+                );
+            }
+
+            function CoursesTab() {
+    const [courses, setCourses] = React.useState([]);
+    const [departments, setDepartments] = React.useState([]);
+    const [showAddForm, setShowAddForm] = React.useState(false);
+    const [editingCourse, setEditingCourse] = React.useState(null);
+    const [filterDepartment, setFilterDepartment] = React.useState('');
+    const [filterLevel, setFilterLevel] = React.useState('');
+    
+    const [newCourse, setNewCourse] = React.useState({
+        code: '',
+        name: '',
+        department_id: '',
+        level: '100',
+        credits: '3',
+        description: ''
+    });
+
+    // Load courses and departments
+    React.useEffect(() => {
+        loadCourses();
+        loadDepartments();
+    }, [filterDepartment, filterLevel]);
+
+    const loadCourses = async () => {
+        try {
+            let url = 'http://localhost:5000/api/courses';
+            const params = [];
+            
+            if (filterDepartment) params.push(`department_id=${filterDepartment}`);
+            if (filterLevel) params.push(`level=${filterLevel}`);
+            
+            if (params.length > 0) {
+                url += '?' + params.join('&');
+            }
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            setCourses(data);
+        } catch (error) {
+            console.error('Error loading courses:', error);
+        }
+    };
+
+    const loadDepartments = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/departments');
+            const data = await response.json();
+            setDepartments(data);
+        } catch (error) {
+            console.error('Error loading departments:', error);
+        }
+    };
+
+    const addCourse = async () => {
+        if (!newCourse.code || !newCourse.name || !newCourse.department_id) {
+            alert('Please fill in course code, name, and department');
+            return;
+        }
+
+        try {
+            const response = await fetch('http://localhost:5000/api/courses', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(newCourse)
+            });
+            
+            const data = await response.json();
+            if (data.id) {
+                alert('✅ Course created successfully!');
+                setNewCourse({
+                    code: '',
+                    name: '',
+                    department_id: '',
+                    level: '100',
+                    credits: '3',
+                    description: ''
+                });
+                setShowAddForm(false);
+                loadCourses();
+            }
+        } catch (error) {
+            alert('Error adding course: ' + error.message);
+        }
+    };
+
+    const updateCourse = async () => {
+        if (!editingCourse.code || !editingCourse.name || !editingCourse.department_id) {
+            alert('Please fill in course code, name, and department');
+            return;
+        }
+
+        try {
+            const response = await fetch(`http://localhost:5000/api/courses/${editingCourse.id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(editingCourse)
+            });
+            
+            const data = await response.json();
+            if (data.message) {
+                alert('✅ ' + data.message);
+                setEditingCourse(null);
+                loadCourses();
+            }
+        } catch (error) {
+            alert('Error updating course: ' + error.message);
+        }
+    };
+
+    const deleteCourse = async (courseId, courseName) => {
+        if (!confirm(`Are you sure you want to delete "${courseName}"? This action cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            // First check if course has scheduled classes
+            const schedulesResponse = await fetch('http://localhost:5000/api/schedules');
+            const schedules = await schedulesResponse.json();
+            const courseSchedules = schedules.filter(s => s.course_code === courseName);
+
+            if (courseSchedules.length > 0) {
+                alert(`🚫 Cannot delete course!\n\nThis course has ${courseSchedules.length} scheduled classes. Please delete the schedules first.`);
+                return;
+            }
+
+            // If no schedules, delete the course
+            const response = await fetch(`http://localhost:5000/api/courses/${courseId}`, {
+                method: 'DELETE',
+            });
+            
+            const data = await response.json();
+            alert('✅ ' + data.message);
+            loadCourses();
+            
+        } catch (error) {
+            alert('Error deleting course: ' + error.message);
+        }
+    };
+
+    const getDepartmentName = (departmentId) => {
+        const dept = departments.find(d => d.id == departmentId);
+        return dept ? dept.name : 'Unknown';
+    };
+
+    return React.createElement('div', { className: 'space-y-6' },
+        // Header with Stats and Actions
+        React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-6' },
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Total Courses'),
+                React.createElement('p', { className: 'text-3xl font-bold text-purple-900' }, courses.length),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Across all departments')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Computer Science'),
+                React.createElement('p', { className: 'text-3xl font-bold text-blue-900' }, 
+                    courses.filter(c => c.department_id == 1).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'COS courses')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Level 100'),
+                React.createElement('p', { className: 'text-3xl font-bold text-green-900' }, 
+                    courses.filter(c => c.level == 100).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'First year courses')
+            ),
+            React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md border-l-4 border-yellow-500' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-600 mb-2' }, 'Level 400'),
+                React.createElement('p', { className: 'text-3xl font-bold text-yellow-900' }, 
+                    courses.filter(c => c.level == 400).length
+                ),
+                React.createElement('p', { className: 'text-sm text-gray-500 mt-1' }, 'Final year courses')
+            )
+        ),
+
+        // Filters and Add Button
+        React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('div', { className: 'flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0' },
+                React.createElement('h2', { className: 'text-2xl font-bold text-green-900' }, 'Course Management'),
+                React.createElement('button', {
+                    className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300 flex items-center space-x-2',
+                    onClick: () => setShowAddForm(true)
+                },
+                    React.createElement('span', null, '➕'),
+                    React.createElement('span', null, 'Add New Course')
+                )
+            ),
+            
+            // Filters
+            React.createElement('div', { className: 'flex flex-wrap gap-4 mt-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Filter by Department'),
+                    React.createElement('select', {
+                        className: 'p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterDepartment,
+                        onChange: (e) => setFilterDepartment(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Departments'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Filter by Level'),
+                    React.createElement('select', {
+                        className: 'p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: filterLevel,
+                        onChange: (e) => setFilterLevel(e.target.value)
+                    },
+                        React.createElement('option', { value: '' }, 'All Levels'),
+                        React.createElement('option', { value: '100' }, 'Level 100'),
+                        React.createElement('option', { value: '200' }, 'Level 200'),
+                        React.createElement('option', { value: '300' }, 'Level 300'),
+                        React.createElement('option', { value: '400' }, 'Level 400')
+                    )
+                ),
+                
+                React.createElement('button', {
+                    className: 'bg-gray-500 text-white px-4 py-3 rounded-lg hover:bg-gray-600 transition duration-300 mt-6',
+                    onClick: () => {
+                        setFilterDepartment('');
+                        setFilterLevel('');
+                    }
+                }, 'Clear Filters')
+            )
+        ),
+
+        // Add/Edit Course Form
+        (showAddForm || editingCourse) && React.createElement('div', { className: 'bg-white p-6 rounded-lg shadow-md' },
+            React.createElement('h2', { className: 'text-2xl font-bold mb-4 text-green-900' }, 
+                editingCourse ? 'Edit Course' : 'Add New Course'
+            ),
+            
+            React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' },
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Course Code *'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., COS 301',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.code : newCourse.code,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, code: e.target.value})
+                            : setNewCourse({...newCourse, code: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Course Name *'),
+                    React.createElement('input', { 
+                        type: 'text', 
+                        placeholder: 'e.g., Operating Systems',
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.name : newCourse.name,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, name: e.target.value})
+                            : setNewCourse({...newCourse, name: e.target.value})
+                    })
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Department *'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.department_id : newCourse.department_id,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, department_id: e.target.value})
+                            : setNewCourse({...newCourse, department_id: e.target.value})
+                    },
+                        React.createElement('option', { value: '' }, 'Select Department'),
+                        departments.map(dept => 
+                            React.createElement('option', { key: dept.id, value: dept.id }, dept.name)
+                        )
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Level'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.level : newCourse.level,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, level: e.target.value})
+                            : setNewCourse({...newCourse, level: e.target.value})
+                    },
+                        React.createElement('option', { value: '100' }, 'Level 100'),
+                        React.createElement('option', { value: '200' }, 'Level 200'),
+                        React.createElement('option', { value: '300' }, 'Level 300'),
+                        React.createElement('option', { value: '400' }, 'Level 400')
+                    )
+                ),
+                
+                React.createElement('div', null,
+                    React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Credit Hours'),
+                    React.createElement('select', {
+                        className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                        value: editingCourse ? editingCourse.credits : newCourse.credits,
+                        onChange: (e) => editingCourse 
+                            ? setEditingCourse({...editingCourse, credits: e.target.value})
+                            : setNewCourse({...newCourse, credits: e.target.value})
+                    },
+                        React.createElement('option', { value: '2' }, '2 Credits'),
+                        React.createElement('option', { value: '3' }, '3 Credits'),
+                        React.createElement('option', { value: '4' }, '4 Credits')
+                    )
+                )
+            ),
+            
+            React.createElement('div', { className: 'mt-4' },
+                React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Description'),
+                React.createElement('textarea', { 
+                    placeholder: 'Course description...',
+                    rows: 3,
+                    className: 'w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500',
+                    value: editingCourse ? editingCourse.description : newCourse.description,
+                    onChange: (e) => editingCourse 
+                        ? setEditingCourse({...editingCourse, description: e.target.value})
+                        : setNewCourse({...newCourse, description: e.target.value})
+                })
+            ),
+            
+            React.createElement('div', { className: 'flex space-x-4 mt-4' },
+                editingCourse ? 
+                    React.createElement(React.Fragment, null,
+                        React.createElement('button', { 
+                            className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300',
+                            onClick: updateCourse
+                        }, 'Update Course'),
+                        React.createElement('button', { 
+                            className: 'bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition duration-300',
+                            onClick: () => setEditingCourse(null)
+                        }, 'Cancel')
+                    ) :
+                    React.createElement(React.Fragment, null,
+                        React.createElement('button', { 
+                            className: 'bg-green-900 text-white px-6 py-3 rounded-lg hover:bg-green-800 transition duration-300',
+                            onClick: addCourse
+                        }, 'Add Course'),
+                        React.createElement('button', { 
+                            className: 'bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition duration-300',
+                            onClick: () => setShowAddForm(false)
+                        }, 'Cancel')
+                    )
+            )
+        ),
+
+        // Courses List
+        React.createElement('div', { className: 'bg-white rounded-lg shadow-md overflow-hidden' },
+            React.createElement('div', { className: 'p-4 bg-gray-50 border-b' },
+                React.createElement('h3', { className: 'text-lg font-semibold text-gray-800' }, 
+                    `Course List (${courses.length} courses)`
+                )
+            ),
+            
+            React.createElement('table', { className: 'min-w-full divide-y divide-gray-200' },
+                React.createElement('thead', { className: 'bg-gray-50' },
+                    React.createElement('tr', null,
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Course Code'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Course Name'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Department'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Level'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Credits'),
+                        React.createElement('th', { className: 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' }, 'Actions')
+                    )
+                ),
+                React.createElement('tbody', { className: 'bg-white divide-y divide-gray-200' },
+                    courses.length > 0 ? courses.map(course => 
+                        React.createElement('tr', { key: course.id, className: 'hover:bg-gray-50' },
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900' }, course.code),
+                            React.createElement('td', { className: 'px-6 py-4 text-sm text-gray-900' }, course.name),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                getDepartmentName(course.department_id)
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                React.createElement('span', { className: 'px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs' },
+                                    `Level ${course.level}`
+                                )
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm text-gray-500' }, 
+                                `${course.credits || '3'} Credits`
+                            ),
+                            React.createElement('td', { className: 'px-6 py-4 whitespace-nowrap text-sm font-medium' },
+                                React.createElement('div', { className: 'flex space-x-2' },
+                                    React.createElement('button', {
+                                        className: 'text-yellow-600 hover:text-yellow-900',
+                                        onClick: () => setEditingCourse(course)
+                                    }, '✏️ Edit'),
+                                    React.createElement('button', {
+                                        className: 'text-red-600 hover:text-red-900',
+                                        onClick: () => deleteCourse(course.id, course.name)
+                                    }, '🗑️ Delete')
+                                )
+                            )
+                        )
+                    ) :
+                    React.createElement('tr', null,
+                        React.createElement('td', { colSpan: 6, className: 'px-6 py-4 text-center text-sm text-gray-500' },
+                            'No courses found. ' + (filterDepartment || filterLevel ? 'Try changing your filters.' : 'Add your first course!')
+                        )
+                    )
+                )
+            )
+        )
+    );
+}
+
+            // Render current page
+            let currentComponent;
+            switch (currentPage) {
+                case 'admin-login':
+                    currentComponent = React.createElement(AdminLogin);
+                    break;
+                case 'student-login':
+                    currentComponent = React.createElement(StudentLogin);
+                    break;
+                case 'admin-dashboard':
+                    currentComponent = React.createElement(AdminDashboard);
+                    break;
+                case 'student-dashboard':
+                    currentComponent = React.createElement(StudentDashboard);
+                    break;
+                default:
+                    currentComponent = React.createElement(HomePage);
+            }
+
+            return currentComponent;
+        }
+
+        ReactDOM.render(React.createElement(App), document.getElementById('root'));
+    </script>
+</body>
+</html>
